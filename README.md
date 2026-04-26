@@ -1,124 +1,207 @@
 # British Auction in RFQ System
 
+A full-stack web application that implements a **British Auction** (reverse auction) within an RFQ (Request for Quotation) workflow for freight logistics.
+
+> **Live Demo:** [https://rfq-british-auction.vercel.app](https://rfq-british-auction.vercel.app)
+
+---
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Tech Stack](#tech-stack)
+- [Features](#features)
+- [Project Structure](#project-structure)
+- [Installation & Setup](#installation--setup)
+- [API Endpoints](#api-endpoints)
+- [Sample Payloads](#sample-payloads)
+- [Auction Logic](#auction-logic)
+- [Deployment](#deployment)
+- [Documentation](#documentation)
+- [Limitations](#limitations)
+
+---
+
 ## Overview
-This project is a simplified RFQ system that supports a British Auction style bidding process.
 
 In this system:
-- A buyer-side user creates an RFQ with auction timing and extension rules
-- Suppliers submit bids openly
-- The system recalculates ranking after every bid
-- If bidding happens inside the configured trigger window, the auction can auto-extend
-- The auction never extends beyond the forced bid close time
+- A **buyer** creates an RFQ with auction timing and extension rules
+- **Suppliers** submit bids openly with freight, origin, and destination charges
+- The system **recalculates ranking** (L1, L2, L3...) after every bid
+- If a bid arrives within the **trigger window**, the auction **auto-extends**
+- The auction **never extends** beyond the forced bid close time
+
+---
 
 ## Tech Stack
 
 ### Backend
-- Node.js
-- Express `^5.2.1`
-- Mongoose `^9.5.0`
-- CORS `^2.8.6`
-- dotenv `^17.4.2`
-- nodemon `^3.1.14`
+| Technology | Version | Purpose |
+|-----------|---------|---------|
+| Node.js | 25.x | Runtime |
+| Express | 5.2.1 | REST API framework |
+| Mongoose | 9.5.0 | MongoDB ODM |
+| dotenv | 17.4.2 | Environment variables |
+| CORS | 2.8.6 | Cross-origin requests |
 
 ### Frontend
-- React `^19.2.5`
-- React DOM `^19.2.5`
-- React Router DOM `^7.14.2`
-- Axios `^1.15.2`
-- Vite `^8.0.10`
+| Technology | Version | Purpose |
+|-----------|---------|---------|
+| React | 19.2.5 | UI library |
+| React Router DOM | 7.14.2 | Client-side routing |
+| Axios | 1.15.2 | HTTP client |
+| Vite | 8.0.10 | Build tool & dev server |
 
-### Database
-- MongoDB Atlas
+### Database & Hosting
+| Technology | Purpose |
+|-----------|---------|
+| MongoDB Atlas | Cloud database |
+| Vercel | Deployment (frontend static + backend serverless) |
+
+---
 
 ## Features
-- Create RFQ with British Auction configuration
-- Configure:
-  - Bid Start Time
-  - Bid Close Time
-  - Forced Bid Close Time
-  - Trigger Window
-  - Extension Duration
-  - Extension Trigger Type
-- Submit supplier bids
-- Auto-rank bids as `L1`, `L2`, `L3`, ...
-- Auto-extend auction on trigger condition
-- Prevent auction extension beyond forced close
-- Show auction list page with status and current lowest bid
-- Show auction details page with:
-  - Ranked bids
-  - Auction configuration
-  - Activity log
-  - Winner banner after closure
-- Filter auction list by:
-  - All
-  - Active
-  - Scheduled
-  - Closed
-  - Force Closed
+
+- ✅ Create RFQ with full British Auction configuration
+- ✅ Configure bid start, close, and forced close times
+- ✅ Configure trigger window, extension duration, and trigger type
+- ✅ Submit supplier bids with freight breakdown
+- ✅ Auto-rank bids as L1, L2, L3...
+- ✅ Auto-extend auction on trigger condition within window
+- ✅ Hard cap — auction never extends beyond forced close
+- ✅ Auction list page with status filters (All / Active / Scheduled / Closed / Force Closed)
+- ✅ Auction details page with ranked bids, auction config, activity log, and winner banner
+- ✅ Full activity audit trail (bid submissions, extensions, closures)
+
+---
 
 ## Project Structure
 
-```text
+```
 rfq-british-auction/
-  backend/
-    src/
-      config/
-      controllers/
-      models/
-      routes/
-      services/
-      utils/
-      app.js
-      server.js
-    .env
-    package.json
+├── api/
+│   └── index.js                  # Vercel serverless function (Express app)
+├── backend/
+│   └── src/
+│       ├── config/
+│       │   └── db.js             # MongoDB connection
+│       ├── controllers/
+│       │   ├── rfqController.js  # RFQ CRUD logic
+│       │   └── bidController.js  # Bid submission & extension logic
+│       ├── models/
+│       │   ├── RFQ.js            # RFQ schema
+│       │   ├── Bid.js            # Bid schema
+│       │   ├── AuctionActivity.js # Activity log schema
+│       │   └── User.js           # User schema
+│       ├── routes/
+│       │   ├── rfqRoutes.js      # RFQ endpoints
+│       │   └── bidRoutes.js      # Bid endpoints
+│       ├── services/
+│       │   ├── auctionService.js  # Extension trigger logic
+│       │   └── rankingService.js  # Bid ranking logic
+│       ├── utils/
+│       │   └── statusHelper.js   # Auction status computation
+│       ├── app.js                # Express app setup
+│       └── server.js             # Local dev server entry
+├── frontend/
+│   └── src/
+│       ├── api/
+│       │   └── rfqApi.js         # Axios API client
+│       ├── components/
+│       │   ├── RFQForm.jsx       # RFQ creation form
+│       │   ├── AuctionTable.jsx  # Auction list table
+│       │   ├── BidForm.jsx       # Bid submission form
+│       │   ├── BidList.jsx       # Ranked bids display
+│       │   ├── AuctionConfigCard.jsx  # Auction config display
+│       │   ├── ActivityLog.jsx   # Activity audit trail
+│       │   └── WinnerBanner.jsx  # Winner announcement
+│       ├── pages/
+│       │   ├── RFQCreatePage.jsx
+│       │   ├── AuctionListPage.jsx
+│       │   └── AuctionDetailsPage.jsx
+│       ├── App.jsx               # Router & layout
+│       ├── main.jsx              # React entry point
+│       └── styles.css            # Global styles
+├── vercel.json                   # Vercel deployment config
+├── package.json                  # Root dependencies (backend)
+├── HLD.md                        # High Level Design document
+├── SCHEMA.md                     # Database schema documentation
+└── README.md
+```
 
-  frontend/
-    src/
-      api/
-      components/
-      pages/
-      App.jsx
-      main.jsx
-      styles.css
-    package.json
-    index.html
+---
 
-  README.md
-Installation
-Prerequisites
-Node.js 18+ recommended
-npm
-MongoDB Atlas connection string
-Backend Setup
+## Installation & Setup
+
+### Prerequisites
+- Node.js 18+
+- npm
+- MongoDB Atlas account (or local MongoDB)
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/thesatyamraj/rfq-british-auction.git
+cd rfq-british-auction
+```
+
+### 2. Backend setup
+
+```bash
 cd backend
 npm install
-Create .env file inside backend:
+```
 
+Create a `.env` file inside `backend/`:
+
+```env
 PORT=5001
 MONGO_URI=your_mongodb_atlas_connection_string
-Run backend:
+```
 
+Start the backend:
+
+```bash
 npm run dev
-Backend runs on:
+```
 
-http://127.0.0.1:5001
-Frontend Setup
+Backend runs on: **http://127.0.0.1:5001**
+
+### 3. Frontend setup
+
+```bash
 cd frontend
 npm install
 npm run dev
-Frontend runs on:
+```
 
-http://localhost:5173
-API Endpoints
-RFQ APIs
-POST /api/rfqs
-GET /api/rfqs
-GET /api/rfqs/:id
-Bid API
-POST /api/rfqs/:id/bids
-Sample Request Payloads
-Create RFQ
+Frontend runs on: **http://localhost:5173**
+
+---
+
+## API Endpoints
+
+### RFQ APIs
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/api/rfqs` | Create a new RFQ with auction config |
+| `GET` | `/api/rfqs` | List all RFQs with current lowest bid and status |
+| `GET` | `/api/rfqs/:id` | Get RFQ details with ranked bids and activity logs |
+
+### Bid API
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/api/rfqs/:id/bids` | Submit a bid for an active auction |
+
+---
+
+## Sample Payloads
+
+### Create RFQ
+
+```json
 {
   "referenceId": "RFQ-DEMO-001",
   "name": "Mumbai to Delhi Freight Auction",
@@ -130,7 +213,11 @@ Create RFQ
   "extensionDurationMinutes": 5,
   "extensionTriggerType": "BID_RECEIVED"
 }
-Submit Bid
+```
+
+### Submit Bid
+
+```json
 {
   "carrierName": "ABC Logistics",
   "freightCharges": 1000,
@@ -139,64 +226,90 @@ Submit Bid
   "transitTime": "3 days",
   "quoteValidity": "2026-04-30T00:00:00.000Z"
 }
-Auction Logic
-Core Rules
-Auction starts at Bid Start Time
-Auction normally closes at Bid Close Time
-If trigger condition happens within the trigger window, auction extends by extension duration
-Auction must never extend beyond Forced Bid Close Time
-Trigger Types
-BID_RECEIVED
-Any bid received inside the trigger window extends the auction
-ANY_RANK_CHANGE
-Auction extends only if ranking order changes inside trigger window
-L1_CHANGE
-Auction extends only if lowest bidder changes inside trigger window
-Validation Rules
-Bid Start Time < Bid Close Time
-Bid Close Time < Forced Bid Close Time
-Trigger window must be greater than 0
-Extension duration must be greater than 0
-Bid Submission Flow
-Client submits bid from frontend
-Backend validates auction status
-Backend calculates total amount:
-totalAmount = freightCharges + originCharges + destinationCharges
-Backend stores bid
-Backend recalculates bid ranking
-Backend checks whether extension trigger is satisfied
-If valid, backend updates currentBidCloseTime
-Backend writes activity log
-Frontend refreshes and shows updated bids and logs
-Real-Time Behavior
-This project uses request-response refresh, not WebSockets.
+```
 
-Behavior is near-real-time because:
+---
 
-Every bid submission immediately recalculates ranking
-Every qualifying bid immediately checks extension rules
-Updated auction details are fetched after each bid submission
-Auction Status
-SCHEDULED
-ACTIVE
-CLOSED
-FORCE_CLOSED
-High Level Design
-See HLD.md
+## Auction Logic
 
-Schema Design
-See SCHEMA.md
+### Core Rules
 
-Submission Notes
-This implementation focuses on business logic correctness over authentication or enterprise workflow complexity
-Buyer and supplier identity were simplified for assignment relevance
-Carrier Name is used as the visible bidder identity in the UI
-Winner is shown after auction closure based on lowest valid ranked bid
-MongoDB Atlas is used for persistence
-Frontend is designed for desktop and mobile responsive use
-Limitations
-No authentication/authorization
-No WebSocket live push
-No file upload or RFQ attachments
-No supplier master management
-Existing old seeded data may not fully match the simplified latest model if created before refactoring
+1. Auction starts at **Bid Start Time**
+2. Auction normally closes at **Bid Close Time**
+3. If a trigger condition occurs within the **trigger window**, the auction extends by the configured duration
+4. Auction can **never extend** beyond **Forced Bid Close Time**
+
+### Extension Trigger Types
+
+| Trigger Type | Behavior |
+|-------------|----------|
+| `BID_RECEIVED` | Any bid received inside the trigger window extends the auction |
+| `ANY_RANK_CHANGE` | Auction extends only if the ranking order changes |
+| `L1_CHANGE` | Auction extends only if the lowest bidder (L1) changes |
+
+### Bid Submission Flow
+
+```
+1. Client submits bid → POST /api/rfqs/:id/bids
+2. Backend validates auction is ACTIVE
+3. Backend calculates: totalAmount = freightCharges + originCharges + destinationCharges
+4. Backend stores the bid
+5. Backend recalculates bid ranking (L1, L2, L3...)
+6. Backend checks if extension trigger is satisfied
+7. If triggered → update currentBidCloseTime (capped at forcedBidCloseTime)
+8. Backend writes activity log entries
+9. Frontend refreshes and shows updated bids, ranking, and logs
+```
+
+### Auction Status Lifecycle
+
+```
+SCHEDULED → ACTIVE → CLOSED
+                  ↘ FORCE_CLOSED
+```
+
+| Status | Condition |
+|--------|-----------|
+| `SCHEDULED` | Current time < Bid Start Time |
+| `ACTIVE` | Current time ≥ Bid Start Time AND ≤ Current Bid Close Time |
+| `CLOSED` | Current time > Current Bid Close Time |
+| `FORCE_CLOSED` | Current time ≥ Forced Bid Close Time |
+
+---
+
+## Deployment
+
+The application is deployed on **Vercel** as a single project:
+
+- **Frontend**: Built with Vite, served as static files
+- **Backend**: Express app running as a Vercel serverless function (`api/index.js`)
+- **Database**: MongoDB Atlas (cloud-hosted)
+
+### Deploy to Vercel
+
+```bash
+npm install -g vercel
+vercel login
+vercel                    # Preview deploy
+vercel env add MONGO_URI  # Add MongoDB connection string
+vercel --prod             # Production deploy
+```
+
+---
+
+## Documentation
+
+| Document | Description |
+|----------|-------------|
+| [HLD.md](./HLD.md) | High Level Design with architecture diagrams |
+| [SCHEMA.md](./SCHEMA.md) | Database schema design with ER diagram |
+
+---
+
+## Limitations
+
+- No authentication or authorization
+- No WebSocket-based live push (uses request-response refresh)
+- No file upload or RFQ attachments
+- No supplier master management
+- Carrier name is used as visible bidder identity (simplified)

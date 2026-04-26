@@ -38,3 +38,9 @@ Thumbs.db
 
 # Local config
 *.local
+
+# Vercel
+.vercel
+
+# Lock files (optional — remove these two lines if you prefer to track lock files)
+package-lock.json
